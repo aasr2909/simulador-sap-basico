@@ -1585,9 +1585,9 @@ if(actual){
   window.addEventListener('pagehide',()=>{if(pendiente)rpc('guardar',{p_token:tok,p_estado:S},true).catch(()=>{});});
   pendiente=true;setTimeout(subir,800);   // sube lo hecho sin conexión, si hubo
   /* señal de vida para el tablero de la instructora: cada 45 s y al cambiar de transacción */
-  let ultLat=0,ultDonde=null;
+  let ultLat=0,ultDonde=null,latT=null;
   const latir=f=>{let d='Menú';try{d=(sessions[cur]&&sessions[cur].tx)||'Menú';}catch(e){}
-   if(!f&&(d===ultDonde||Date.now()-ultLat<5000))return;ultLat=Date.now();ultDonde=d;
+   if(!f&&d===ultDonde)return;if(!f&&Date.now()-ultLat<5000){clearTimeout(latT);latT=setTimeout(()=>latir(false),5200);return;}ultLat=Date.now();ultDonde=d;
    rpc('latido',{p_token:tok,p_donde:d}).catch(()=>{});};
   setInterval(()=>latir(true),45000);setTimeout(()=>latir(true),1500);
   const goL=window.go;window.go=function(){const x=goL.apply(this,arguments);setTimeout(()=>latir(false),400);return x;};
@@ -1705,7 +1705,7 @@ function pintarVivo(t){
   return `<div class="zc zc-${x.k}"><div class="zc-h"><span class="zc-n">${esc(nombre(c))}</span><span class="zc-e">${x.ic} ${x.t}</span></div>`
   +`<div class="zc-s">${esc(x.s)||'&nbsp;'}</div>`
   +`<div class="zc-bar"><i style="width:${pc}%"></i></div><div class="zc-p"><b>${pc}%</b> · ${d?d.logradas+' de '+d.total+' misiones':'sin avance todavía'}${pfOk(c)?' · datos ✔':''}</div>`
-  +(d?`<div class="zc-k">${d.comp.map(k=>`<span class="${k.l>=k.t?'ok':k.l?'med':''}" title="${esc(k.c)}">${esc(k.c.split(' ')[0])} ${k.l}/${k.t}</span>`).join('')}</div>`:'')
+  +(d?`<div class="zc-k">${d.comp.map(k=>`<span class="${k.l>=k.t?'ok':k.l?'med':''}" title="${esc(k.c)}">${esc(k.c.split(' ')[0].replace(/,$/,''))} ${k.l}/${k.t}</span>`).join('')}</div>`:'')
   +(VERCAL?`<div class="zc-cal">${esc(c.usuario)} · Examen: <b>${exNota(c)!=null?esc(exNota(c)):'—'}</b> · Diagnóstico: <b>${dgN(c)?dgN(c)+'/7':'—'}</b></div>`:'')
   +'</div>';};
  t.innerHTML=`<div class="zv-top">${[['🟢','Conectados',n('on')],['🟡','Sin señal',n('idle')],['⚪','Cerraron sesión',n('off')],['⚫','No han entrado',n('no')],['📈','Avance del grupo',prom+'%']].map(([i,l,v])=>`<div class="zv-k"><b>${v}</b>${i} ${l}</div>`).join('')}</div>`
@@ -1821,7 +1821,7 @@ function pantalla(){
 <p style="margin:10px 0 0;font-size:11.5px;color:#44546c">${NUBE?'☁ Conectado a la base de datos del curso':'💻 Modo local: su avance se guarda en este navegador'}</p>
 </div>
 <div class="info"><h4>Información</h4>
-<p>Bienvenido(a) al simulador del curso <b>SAP básico: atajos y automatización</b> · IECA · Ferromex.</p>
+<p>Bienvenido(a) al simulador del curso <b>Administración de inventarios SAP (nivel básico)</b> · IECA · Ferromex.</p>
 <p><b>Usuario:</b> FX + su número de empleado (ejemplo: <b>FX12345</b>). Si no está en la lista, la instructora le da una cuenta.<br><b>Clave inicial:</b> se la envía la instructora por chat privado de Teams. En el primer acceso el sistema le pide una clave nueva, como en SAP.</p>
 ${NUBE?'<p>Su avance, documentos y misiones se guardan <b>en su usuario, en la base de datos del curso</b>: si cambia de computadora, entra y sigue donde iba. No use ventana de incógnito.</p>'
 :'<p>Su avance, documentos y misiones se guardan <b>en su usuario y en este navegador</b>. Use siempre la misma computadora y el mismo navegador, y no use ventana de incógnito.</p>'}
