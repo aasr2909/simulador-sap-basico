@@ -957,7 +957,7 @@ window.addEventListener('keydown',e=>{
  else if(k==='F10'){alto();const d=mb.querySelector('details');d.open=true;d.querySelector('summary').focus();msg('Barra de menú: use Tab y Enter, o las flechas');}
  else if(ctrl&&!e.shiftKey&&k.toLowerCase()==='n'){alto();go('/o'+(sessions[cur].tx||'S000'));}
  else if(ctrl&&e.shiftKey&&k==='F4'){alto();insertarFav();}
- else if(k==='F4'){alto();ayudaF4(a);}
+ else if(k==='F4'){alto();try{S.pro=S.pro||{};S.pro.flags=S.pro.flags||{};if(!S.pro.flags.kF4){S.pro.flags.kF4=true;save();}}catch(_){}ayudaF4(a);}   // la misión «F4» se registra aunque este atajo detenga la tecla
  else if(k==='F1'){alto();ayudaCampo(a);}
  else if(k==='F2'){alto();if(typeof opcionesSeleccion==='function'&&a?.matches('#screen .grp input[id]'))return opcionesSeleccion(a);
    const c=document.querySelector('#out td.sel')?.closest('tr')||a?.closest?.('tr')||document.querySelector('#out tr:nth-child(2)');const l=c?.querySelector('a.l,button');if(l)l.click();else if(c&&typeof detalleFila==='function')detalleFila(c);else msg('No hay nada que seleccionar','warn');}
