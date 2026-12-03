@@ -1599,7 +1599,7 @@ const ERR={existe:'Ese usuario ya existe',usuario:'Usuario inválido: de 3 a 20 
 const nuevaClave=()=>{const P=['Riel','Tramo','Patio','Puente','Anden','Grapa','Viga','Cambio','Balasto'];return P[Math.floor(Math.random()*P.length)]+(10+Math.floor(Math.random()*90));};
 window.genClave=nuevaClave;
 const enlace=()=>/^https?:/.test(location.protocol)?location.href.split('#')[0]:'[pegar enlace del simulador]';
-const mensaje=(u,k,n,r)=>`Hola${n&&r!=='Reserva'?', '+n.split(' ')[0]:''}. Para el curso SAP básico abra el simulador (${enlace()}) e inicie sesión con: Mandante 100 · Usuario ${u} · Clave inicial ${k} · Idioma ES. El sistema le pedirá una clave nueva (mínimo 6 caracteres): anótela.${r==='Reserva'||!n?' Al entrar, escriba su nombre completo en el panel Misiones.':''} Su usuario y su clave son personales: no los comparta.`;
+const mensaje=(u,k,n,r)=>`Hola${n&&r!=='Reserva'?', '+n.split(' ')[0]:''}. Para el curso SAP básico abra el simulador (${enlace()}) e inicie sesión con: Mandante 100 · Usuario ${u} · Clave inicial ${k} · Idioma ES. El sistema le pedirá una clave nueva (mínimo 6 caracteres): anótela. Después verifique sus datos en «Mis datos» y pulse Grabar.${r==='Reserva'||!n?' Al entrar, escriba su nombre completo en el panel Misiones.':''} Su usuario y su clave son personales: no los comparta.`;
 let CUENTAS_SU01=[];
 function su01msg(h,k){const e=$id('su01msg');if(e){e.innerHTML=h;e.style.background=k==='err'?'#ffd9d2':k==='ok'?'#dff0d8':'#eef4fb';}}
 async function su01lista(){
@@ -1642,6 +1642,8 @@ TX.SU01={t:'Administrar usuarios',
  run(){if(!esInstr())return msg('No tiene autorización para la transacción SU01','err');if(!tok)return msg('SU01 necesita la base de datos en línea','warn');su01lista();msg('Lista de usuarios actualizada');}};
 
 let TAB=[],tabTimer=null;
+const pfOk=c=>!!(c.estado&&c.estado.perfil&&c.estado.perfil.confirmado);
+const pfHtml=c=>{const p=c.estado&&c.estado.perfil;if(!p)return '<p>'+esc(c.usuario)+' todavía no confirma sus datos (ZMISDATOS).</p>';return '<div class="grp"><h3>Datos de '+esc(c.usuario)+' · confirmados '+esc(p.confirmado||'')+'</h3><table>'+[['Nombre',p.nombre],['Núm. de empleado',p.numemp],['Puesto',p.puesto],['División',p.division],['Localidad',p.localidad],['Correo',p.correo],['Teléfono',p.tel]].map(([l,v])=>'<tr><td>'+l+'</td><td><b>'+esc(v||'—')+'</b></td></tr>').join('')+'</table></div>';};
 function datosDe(c){
  const e=c.estado; if(!e||!e.stock) return null;
  try{const d=window.evidenciaDatos(e,c.nombre||e.alumno||c.usuario,fecha(c.actualizado));d.usuario=c.usuario;return d;}catch(x){return null;}
@@ -1657,19 +1659,19 @@ async function tabCargar(){
  const puntos=d=>Math.round(25*d.logradas/d.total)+((d.tiempos||[]).some(t=>t.antes!=null&&t.despues!=null)?10:0);
  const recien=x=>x&&(Date.now()-new Date(x))<5*60000;
  t.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 8px">${[['Participantes',TAB.length],['Con avance',conAv.length],['Misiones en promedio',prom+'%'],['Activos (últimos 5 min)',TAB.filter(c=>recien(c.actualizado)).length]].map(([l,v])=>`<div style="background:#DEEAF6;padding:6px 12px"><b style="font-size:20px;color:#1F3864;display:block">${v}</b>${l}</div>`).join('')}</div>
- <div class="scroll"><table><tr><th>Usuario</th><th>Nombre</th><th>Accesos</th><th>Última actividad</th><th>Misiones</th>${comps.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Docs.</th><th>Mejor ahorro</th><th>Puntos sug. (0–35)</th></tr>`
- +filas.map(({c,d})=>`<tr data-u="${esc(c.usuario)}" style="cursor:pointer"><td>${recien(c.actualizado)?'🟢 ':''}<b>${esc(c.usuario)}</b>${c.bloqueado?' 🔒':''}</td><td>${esc(c.nombre||'—')}</td><td>${c.accesos||0}</td><td>${fecha(c.actualizado)}</td>`
+ <div class="scroll"><table><tr><th>Usuario</th><th>Nombre</th><th>Mis datos</th><th>Accesos</th><th>Última actividad</th><th>Misiones</th>${comps.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Docs.</th><th>Mejor ahorro</th><th>Puntos sug. (0–35)</th></tr>`
+ +filas.map(({c,d})=>`<tr data-u="${esc(c.usuario)}" style="cursor:pointer"><td>${recien(c.actualizado)?'🟢 ':''}<b>${esc(c.usuario)}</b>${c.bloqueado?' 🔒':''}</td><td>${esc(c.nombre||'—')}</td><td>${pfOk(c)?'✔ '+esc(c.estado.perfil.numemp||''):(c.ultimo_acceso?'<b style="color:#8a5a00">Pendiente</b>':'—')}</td><td>${c.accesos||0}</td><td>${fecha(c.actualizado)}</td>`
    +(d?`<td>${d.logradas} de ${d.total} (${Math.round(100*d.logradas/d.total)}%)</td>${comps.map(k=>{const x=d.comp.find(y=>y.c===k);return `<td>${x?x.l+'/'+x.t:'—'}</td>`;}).join('')}<td>${d.docs.length}</td><td>${ahorro(d)}</td><td><b>${puntos(d)}</b></td>`
        :`<td colspan="${comps.length+4}" style="color:#999">${c.ultimo_acceso?'Entró, sin avance todavía':'No ha entrado'}</td>`)+'</tr>').join('')
  +`</table></div><p style="font-size:12px;color:#44546c">Se actualiza solo cada 20 s · ${hora()} · clic en un renglón para ver su evidencia completa (para su captura de pantalla).</p><div id="zdet"></div>`;
- t.querySelectorAll('tr[data-u]').forEach(r=>r.onclick=()=>{const f=filas.find(x=>x.c.usuario===r.dataset.u);$id('zdet').innerHTML=f.d?window.reporteEvidencia(f.d):'<p>'+esc(f.c.usuario)+' todavía no tiene avance.</p>';$id('zdet').scrollIntoView({behavior:'smooth'});});
+ t.querySelectorAll('tr[data-u]').forEach(r=>r.onclick=()=>{const f=filas.find(x=>x.c.usuario===r.dataset.u);$id('zdet').innerHTML=pfHtml(f.c)+(f.d?window.reporteEvidencia(f.d):'<p>'+esc(f.c.usuario)+' todavía no tiene avance.</p>');$id('zdet').scrollIntoView({behavior:'smooth'});});
  programar();
 }
 /* se actualiza cada 20 s mientras esté en ZTABLERO, salvo que esté viendo el detalle de alguien */
 function programar(){clearTimeout(tabTimer);tabTimer=setTimeout(()=>{if(sessions[cur].tx!=='ZTABLERO')return;const d=$id('zdet');if(d&&d.innerHTML)return programar();tabCargar();},20000);}
 window.tabCsv=function(){
- const filas=[['Usuario','Nombre','Grupo','Accesos','Última actividad','Misiones logradas','Total','%','Documentos','Puntos sugeridos (0-35)']];
- TAB.forEach(c=>{const d=datosDe(c);filas.push([c.usuario,c.nombre,c.grupo,c.accesos||0,fecha(c.actualizado),d?d.logradas:'',d?d.total:'',d?Math.round(100*d.logradas/d.total):'',d?d.docs.length:'',d?Math.round(25*d.logradas/d.total)+((d.tiempos||[]).some(t=>t.antes!=null&&t.despues!=null)?10:0):'']);});
+ const filas=[['Usuario','Nombre','Datos confirmados','Nombre (escrito por él)','Núm. empleado','Puesto','División','Localidad','Correo','Teléfono','Grupo','Accesos','Última actividad','Misiones logradas','Total','%','Documentos','Puntos sugeridos (0-35)']];
+ TAB.forEach(c=>{const d=datosDe(c);const p=(c.estado&&c.estado.perfil)||{};filas.push([c.usuario,c.nombre,p.confirmado||'',p.nombre||'',p.numemp||'',p.puesto||'',p.division||'',p.localidad||'',p.correo||'',p.tel||'',c.grupo,c.accesos||0,fecha(c.actualizado),d?d.logradas:'',d?d.total:'',d?Math.round(100*d.logradas/d.total):'',d?d.docs.length:'',d?Math.round(25*d.logradas/d.total)+((d.tiempos||[]).some(t=>t.antes!=null&&t.despues!=null)?10:0):'']);});
  const csv='﻿'+filas.map(f=>f.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Tablero_SAP_basico.csv';document.body.appendChild(a);a.click();a.remove();msg('Tablero exportado a CSV');
 };
@@ -1678,6 +1680,50 @@ TX.ZTABLERO={t:'Tablero del grupo en vivo',
   setTimeout(tabCargar,30);
   return `<div style="margin-bottom:6px"><button class="p" onclick="doRun()">⟳ Actualizar (F8)</button> <button onclick="tabCsv()">Exportar a Excel (CSV)</button></div><div id="ztab">Cargando…</div>`;},
  run(){if(!esInstr())return msg('No tiene autorización para la transacción ZTABLERO','err');if(!tok)return msg('ZTABLERO necesita la base de datos en línea','warn');tabCargar();msg('Tablero actualizado');}};
+
+/* «Reiniciar todo» borra la práctica, pero no los datos de la persona ni su registro de accesos */
+try{const freshBase=fresh;fresh=function(){const n=freshBase();try{if(S&&S.perfil)n.perfil=S.perfil;if(S&&S.alumno)n.alumno=S.alumno;if(S&&S.x&&S.x.accesos){n.x=n.x||{};n.x.accesos=S.x.accesos;}}catch(e){}return n;};}catch(e){}
+/* ======================================================= ZMISDATOS · cada participante escribe o verifica sus datos
+   Obligatoria tras entrar (salvo la instructora): mientras no confirme, cualquier transacción lo regresa aquí. */
+const PERFIL_CAMPOS=[['nombre','Nombre completo',1],['numemp','Número de empleado',1],['puesto','Puesto',1],['division','División',1],['localidad','Localidad / centro de trabajo',1],['correo','Correo de trabajo',0],['tel','Teléfono o extensión',0]];
+const perfilOk=()=>!!(S.perfil&&S.perfil.confirmado);
+function perfilBase(){
+ const a=actual||{},p=S.perfil||{},num=/^FX(\d+)$/.exec(a.u||'');
+ return {nombre:p.nombre||((a.r==='Reserva'||!a.n)?(S.alumno||''):a.n)||'',numemp:p.numemp||(num?num[1]:''),puesto:p.puesto||a.p||'',division:p.division||'',localidad:p.localidad||a.l||'',correo:p.correo||'',tel:p.tel||''};
+}
+window.perfilGrabar=function(){
+ const v={};PERFIL_CAMPOS.forEach(([k])=>v[k]=(($id('pf_'+k)||{}).value||'').trim().replace(/\s+/g,' '));
+ const falta=PERFIL_CAMPOS.find(([k,,o])=>o&&!v[k]);
+ if(falta){msg('Escriba: '+falta[1],'err');return $id('pf_'+falta[0]).focus();}
+ if(v.nombre.split(' ').length<2){msg('Escriba su nombre completo (nombre y apellidos)','err');return $id('pf_nombre').focus();}
+ if(!/^\d{3,10}$/.test(v.numemp)){msg('El número de empleado lleva solo dígitos (ej. 31510)','err');return $id('pf_numemp').focus();}
+ if(v.correo&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.correo)){msg('Revise el correo (ej. nombre@empresa.com)','err');return $id('pf_correo').focus();}
+ if(!($id('pf_ok')||{}).checked){msg('Marque «Confirmo que mis datos son correctos»','err');return $id('pf_ok').focus();}
+ const antes=perfilOk();
+ S.perfil=Object.assign(v,{confirmado:ahora(),usuario:(actual||{}).u||''});
+ if(actual&&(actual.r==='Reserva'||!actual.n)){S.alumno=v.nombre;const a=$id('alumno');if(a)a.value=v.nombre;}
+ save();
+ msg(antes?'Datos actualizados':'Datos confirmados. Ya puede empezar: escriba /nMMBE o use el menú de la izquierda.');
+ if(!antes)setTimeout(()=>go('/ns000'),600);
+};
+TX.ZMISDATOS={t:'Mis datos (participante)',
+ h:()=>{const b=perfilBase(),ok=perfilOk();
+  return `<div class="grp"><h3>${ok?'Mis datos · confirmados el '+esc(S.perfil.confirmado):'Antes de empezar: escriba o verifique sus datos'}</h3>
+  <p style="margin:2px 0 8px;color:#44546c">Usuario <b>${esc((actual||{}).u||'')}</b>. Revise cada dato; corrija lo que no esté bien. Los campos con * son obligatorios. Se usan para su constancia y su evidencia.</p>
+  ${PERFIL_CAMPOS.map(([k,l,o])=>field('pf_'+k,l+(o?' *':''),b[k])).join('')}
+  <div class="f" style="margin-top:8px"><label for="pf_ok" style="min-width:0"><input type="checkbox" id="pf_ok" ${ok?'checked':''} style="width:auto"> Confirmo que mis datos son correctos</label></div>
+  <div style="margin-top:8px"><button class="p" onclick="perfilGrabar()">💾 Grabar mis datos (Ctrl+S)</button></div></div>
+  <p style="font-size:12px;color:#44546c">Puede volver a esta pantalla cuando quiera con /nZMISDATOS (menú 🎓 Mi curso). Simulador didáctico: no es SAP.</p>`;},
+ run(){perfilGrabar();}};
+if(actual&&actual.r!=='Instructora'&&!auto){
+ try{ARBOL['🎓 Mi curso']['Mis datos']=['ZMISDATOS'];drawNav();}catch(e){}
+ const goP=window.go, LIBRES=/^\/N(EX|END|ZMISDATOS|S000)?$/;
+ window.go=function(c){const u=String(c||'').trim().toUpperCase();
+  if(!perfilOk()&&!LIBRES.test(u)){if(u.startsWith('/')||/^[A-Z]/.test(u)){goP.call(this,'/nZMISDATOS');return msg('Primero escriba o verifique sus datos y pulse «Grabar mis datos»','warn');}}
+  return goP.apply(this,arguments);};
+ if(!perfilOk())setTimeout(()=>{if(perfilOk())return;goP('/nZMISDATOS');msg('Bienvenido(a). Primero escriba o verifique sus datos','warn');},400);
+}
+else if(actual){try{ARBOL['🎓 Mi curso']['Mis datos']=['ZMISDATOS'];drawNav();}catch(e){}}
 
 /* ======================================================= pantalla de acceso */
 function pantalla(){
@@ -1842,7 +1888,7 @@ function datos(s,n,cuando){
  const docs=(s.docs||[]).filter(d=>!d.hist).map(d=>({num:d.num,mov:d.mov,mat:(d.items[0]||{}).mat,qty:(d.items[0]||{}).qty}));
  return {v:1,nombre:n,usuario:usuario(),accesos:((s.x&&s.x.accesos)||[]).slice(-6),cuando,logradas:mis.filter(x=>x.ok).length,total:mis.length,comp,mis,tiempos,docs,
   facturas:Object.keys(s.inv||{}).length,inventarios:Object.keys(s.pi||{}).length,examen:s.examen||null,
-  periodo:(s.cfg&&s.cfg.periodo)||null};
+  periodo:(s.cfg&&s.cfg.periodo)||null,perfil:s.perfil||null};
 }
 window.evidenciaDatos=datos;
 
@@ -1871,7 +1917,7 @@ function reporte(d){
 .evg{break-inside:avoid;margin-bottom:8px}.evg b{display:block;color:#1F3864;margin-bottom:2px}.evg .evok{color:#1b5e20}.evg .evno{color:#999}
 .evr .evf{background:#f4f6f9;color:#666;font-size:11px;padding:6px 18px}
 </style><div class="evr">
-<div class="evh"><div><small>IECA · SAP BÁSICO · EVIDENCIA DE PRÁCTICA EN SIMULADOR (NO ES SAP)</small><div class="evnom">${esc(d.nombre||'(escriba su nombre en el panel Misiones)')}</div><div style="font-size:12.5px">${d.usuario?'Usuario <b>'+esc(d.usuario)+'</b> · ':''}${esc(d.cuando)}${d.accesos&&d.accesos.length?' · primer acceso '+esc(d.accesos[0]):''}</div></div>
+<div class="evh"><div><small>IECA · SAP BÁSICO · EVIDENCIA DE PRÁCTICA EN SIMULADOR (NO ES SAP)</small><div class="evnom">${esc(d.nombre||'(escriba su nombre en el panel Misiones)')}</div><div style="font-size:12.5px">${d.usuario?'Usuario <b>'+esc(d.usuario)+'</b> · ':''}${esc(d.cuando)}${d.accesos&&d.accesos.length?' · primer acceso '+esc(d.accesos[0]):''}</div>${d.perfil?'<div style="font-size:12.5px">Núm. emp. <b>'+esc(d.perfil.numemp)+'</b> · '+esc(d.perfil.puesto)+' · '+esc(d.perfil.division)+' · '+esc(d.perfil.localidad)+'</div>':''}</div>
 <div class="evp">${pct}%<span>${d.logradas} de ${d.total} misiones</span></div></div>
 <div class="evc"><div><h3>Avance por competencia</h3><table>${comp}</table></div>
 <div><h3>Resumen</h3><table>
