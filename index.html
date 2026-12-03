@@ -176,7 +176,7 @@ function evidencia(s,nombre,cuando){
 if(typeof module!=='undefined') module.exports={avance,evidencia,fresh,post,reverse,piCreate,piCount,piDiffs,piRecount,piPost,cell,M,MISIONES};
 </script>
 <script id="ui">
-const KEY='simPro1'+(()=>{let u=null;try{u=sessionStorage.getItem('simUsr')}catch(e){}if(!u)try{u=JSON.parse(window.name||'{}').simUsr}catch(e){}return u?':'+u:''})();
+const KEY='simPro1'+(()=>{let u=null,ok=true;try{u=sessionStorage.getItem('simUsr')}catch(e){ok=false}if(!ok)try{const o=JSON.parse(window.name||'{}');if(o.__p===location.origin+location.pathname)u=o.simUsr}catch(e){}return u?':'+u:''})();
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!S) S=fresh();
 let sessions=[{tx:'',hist:[]}],cur=0,run=null;
 const $=q=>document.querySelector(q), E=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1500,11 +1500,15 @@ const BASE='simPro1';
 const $id=i=>document.getElementById(i);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function huella(u,k){const t=u.toUpperCase()+':'+k;const f=s=>{let h=s>>>0;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return ('0000000'+h.toString(16)).slice(-8);};return f(0x811C9DC5)+f(0x01234567);}
-/* la sesión vive en esta pestaña (sessionStorage); window.name es el respaldo si el navegador lo bloquea */
-const wn=()=>{try{return JSON.parse(window.name||'{}')||{}}catch(e){return {}}};
-const ss={get:k=>{let v=null;try{v=sessionStorage.getItem(k)}catch(e){}return v??(wn()[k]??null)},
- set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}const o=wn();o[k]=v;window.name=JSON.stringify(o);},
- del:k=>{try{sessionStorage.removeItem(k)}catch(e){}const o=wn();delete o[k];window.name=JSON.stringify(o);}};
+/* la sesión vive en esta pestaña (sessionStorage). Solo si el navegador bloquea sessionStorage se usa window.name,
+   y atado a esta página: window.name viaja con la pestaña a otros sitios, así que nunca se escribe si no hace falta. */
+const SS_OK=(()=>{try{sessionStorage.setItem('__t','1');sessionStorage.removeItem('__t');return true}catch(e){return false}})();
+const AQUI=location.origin+location.pathname;
+const wn=()=>{try{const o=JSON.parse(window.name||'{}')||{};return o.__p===AQUI?o:{__p:AQUI}}catch(e){return {__p:AQUI}}};
+if(SS_OK){try{const o=JSON.parse(window.name||'{}');if(o&&(o.simTok||o.simUsr))window.name='';}catch(e){}}
+const ss={get:k=>{if(SS_OK){try{return sessionStorage.getItem(k)}catch(e){return null}}return wn()[k]??null},
+ set:(k,v)=>{if(SS_OK){try{sessionStorage.setItem(k,v)}catch(e){}return}const o=wn();o[k]=v;window.name=JSON.stringify(o);},
+ del:k=>{if(SS_OK){try{sessionStorage.removeItem(k)}catch(e){}return}const o=wn();delete o[k];window.name=JSON.stringify(o);}};
 const cred=u=>{try{return JSON.parse(localStorage.getItem(BASE+':cred:'+u))||{}}catch(e){return {}}};
 const setCred=(u,c)=>{try{localStorage.setItem(BASE+':cred:'+u,JSON.stringify(c))}catch(e){}};
 const cuenta=u=>CU&&CU.usuarios.find(x=>x.u===String(u||'').trim().toUpperCase());
