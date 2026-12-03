@@ -1587,7 +1587,7 @@ if(actual){
  }
  if(actual.r==='Instructora'){try{ARBOL['🎓 Mi curso']['Instructora']=['SU01','ZTABLERO'];drawNav();}catch(e){}}
  const ant=S.x.accesos.length>1?S.x.accesos[S.x.accesos.length-2]:null;
- if(!(reserva||!actual.n)||S.alumno)setTimeout(()=>msg('Bienvenido(a), '+nom().split(' ')[0]+'. '+(ant?'Último acceso: '+ant+' ·':'Primer acceso a su usuario.')+' Simulador didáctico: no es SAP.'),50);
+ if(!(reserva||!actual.n)||S.alumno)setTimeout(()=>msg('Bienvenido(a), '+(w=>/\.$/.test(w[0])&&w[1]?w[0]+' '+w[1]:w[0])(nom().split(' '))+'. '+(ant?'Último acceso: '+ant+' ·':'Primer acceso a su usuario.')+' Simulador didáctico: no es SAP.'),50);
 }
 else if((CU||NUBE)&&!auto) pantalla();
 
@@ -1644,6 +1644,10 @@ TX.SU01={t:'Administrar usuarios',sinVar:true,
 let TAB=[],tabTimer=null;
 const pfOk=c=>!!(c.estado&&c.estado.perfil&&c.estado.perfil.confirmado);
 const pfHtml=c=>{const p=c.estado&&c.estado.perfil;if(!p)return '<p>'+esc(c.usuario)+' todavía no confirma sus datos (ZMISDATOS).</p>';return '<div class="grp"><h3>Datos de '+esc(c.usuario)+' · confirmados '+esc(p.confirmado||'')+'</h3><table>'+[['Nombre',p.nombre],['Núm. de empleado',p.numemp],['Puesto',p.puesto],['División',p.division],['Localidad',p.localidad],['Correo',p.correo],['Teléfono',p.tel]].map(([l,v])=>'<tr><td>'+l+'</td><td><b>'+esc(v||'—')+'</b></td></tr>').join('')+'</table></div>';};
+const exNota=c=>{const x=c.estado&&c.estado.examen;return x?x.nota:null;};
+const dgN=c=>((c.estado&&c.estado.diag)||[]).filter(v=>String(v||'').trim()).length;
+const DGQ=['Transacciones que usa cada semana','Comandos o atajos que conoce','Captura o consulta que más repite','Lo que hace en Excel que SAP podría hacer','Lo que le quita más tiempo','Lo que espera hacer el lunes','Seguridad en SAP (1 a 5)'];
+const calHtml=c=>{const e=c.estado||{},x=e.examen,dg=e.diag||[];return '<div class="grp"><h3>Calificaciones de '+esc(c.usuario)+'</h3><table><tr><td>Examen de término</td><td><b>'+(x?esc(x.nota)+' / 100 · intentos: '+esc(x.intentos)+' · '+esc(x.hora||''):'Sin contestar')+'</b></td></tr><tr><td>Diagnóstico inicial</td><td><b>'+(dgN(c)?dgN(c)+' de 7 respuestas':'Sin contestar')+'</b></td></tr>'+(dgN(c)?DGQ.map((q,i)=>'<tr><td style="padding-left:16px">'+q+'</td><td>'+esc(dg[i]||'—')+'</td></tr>').join(''):'')+'</table></div>';};
 function datosDe(c){
  const e=c.estado; if(!e||!e.stock) return null;
  try{const d=window.evidenciaDatos(e,c.nombre||e.alumno||c.usuario,fecha(c.actualizado));d.usuario=c.usuario;return d;}catch(x){return null;}
@@ -1659,19 +1663,19 @@ async function tabCargar(){
  const puntos=d=>Math.round(25*d.logradas/d.total)+((d.tiempos||[]).some(t=>t.antes!=null&&t.despues!=null)?10:0);
  const recien=x=>x&&(Date.now()-new Date(x))<5*60000;
  t.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 8px">${[['Participantes',TAB.length],['Con avance',conAv.length],['Misiones en promedio',prom+'%'],['Activos (últimos 5 min)',TAB.filter(c=>recien(c.actualizado)).length]].map(([l,v])=>`<div style="background:#DEEAF6;padding:6px 12px"><b style="font-size:20px;color:#1F3864;display:block">${v}</b>${l}</div>`).join('')}</div>
- <div class="scroll"><table><tr><th>Usuario</th><th>Nombre</th><th>Mis datos</th><th>Accesos</th><th>Última actividad</th><th>Misiones</th>${comps.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Docs.</th><th>Mejor ahorro</th><th>Puntos sug. (0–35)</th></tr>`
- +filas.map(({c,d})=>`<tr data-u="${esc(c.usuario)}" style="cursor:pointer"><td>${recien(c.actualizado)?'🟢 ':''}<b>${esc(c.usuario)}</b>${c.bloqueado?' 🔒':''}</td><td>${esc(c.nombre||'—')}</td><td>${pfOk(c)?'✔ '+esc(c.estado.perfil.numemp||''):(c.ultimo_acceso?'<b style="color:#8a5a00">Pendiente</b>':'—')}</td><td>${c.accesos||0}</td><td>${fecha(c.actualizado)}</td>`
+ <div class="scroll"><table><tr><th>Usuario</th><th>Nombre</th><th>Mis datos</th><th>Accesos</th><th>Última actividad</th><th>Examen</th><th>Diagnóstico</th><th>Misiones</th>${comps.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Docs.</th><th>Mejor ahorro</th><th>Puntos sug. (0–35)</th></tr>`
+ +filas.map(({c,d})=>`<tr data-u="${esc(c.usuario)}" style="cursor:pointer"><td>${recien(c.actualizado)?'🟢 ':''}<b>${esc(c.usuario)}</b>${c.bloqueado?' 🔒':''}</td><td>${esc(c.nombre||'—')}</td><td>${pfOk(c)?'✔ '+esc(c.estado.perfil.numemp||''):(c.ultimo_acceso?'<b style="color:#8a5a00">Pendiente</b>':'—')}</td><td>${c.accesos||0}</td><td>${fecha(c.actualizado)}</td><td>${exNota(c)!=null?'<b>'+esc(exNota(c))+'</b>':'—'}</td><td>${dgN(c)?dgN(c)+'/7':'—'}</td>`
    +(d?`<td>${d.logradas} de ${d.total} (${Math.round(100*d.logradas/d.total)}%)</td>${comps.map(k=>{const x=d.comp.find(y=>y.c===k);return `<td>${x?x.l+'/'+x.t:'—'}</td>`;}).join('')}<td>${d.docs.length}</td><td>${ahorro(d)}</td><td><b>${puntos(d)}</b></td>`
        :`<td colspan="${comps.length+4}" style="color:#999">${c.ultimo_acceso?'Entró, sin avance todavía':'No ha entrado'}</td>`)+'</tr>').join('')
  +`</table></div><p style="font-size:12px;color:#44546c">Se actualiza solo cada 20 s · ${hora()} · clic en un renglón para ver su evidencia completa (para su captura de pantalla).</p><div id="zdet"></div>`;
- t.querySelectorAll('tr[data-u]').forEach(r=>r.onclick=()=>{const f=filas.find(x=>x.c.usuario===r.dataset.u);$id('zdet').innerHTML=pfHtml(f.c)+(f.d?window.reporteEvidencia(f.d):'<p>'+esc(f.c.usuario)+' todavía no tiene avance.</p>');$id('zdet').scrollIntoView({behavior:'smooth'});});
+ t.querySelectorAll('tr[data-u]').forEach(r=>r.onclick=()=>{const f=filas.find(x=>x.c.usuario===r.dataset.u);$id('zdet').innerHTML=pfHtml(f.c)+calHtml(f.c)+(f.d?window.reporteEvidencia(f.d):'<p>'+esc(f.c.usuario)+' todavía no tiene avance.</p>');$id('zdet').scrollIntoView({behavior:'smooth'});});
  programar();
 }
 /* se actualiza cada 20 s mientras esté en ZTABLERO, salvo que esté viendo el detalle de alguien */
 function programar(){clearTimeout(tabTimer);tabTimer=setTimeout(()=>{if(sessions[cur].tx!=='ZTABLERO')return;const d=$id('zdet');if(d&&d.innerHTML)return programar();tabCargar();},20000);}
 window.tabCsv=function(){
- const filas=[['Usuario','Nombre','Datos confirmados','Nombre (escrito por él)','Núm. empleado','Puesto','División','Localidad','Correo','Teléfono','Grupo','Accesos','Última actividad','Misiones logradas','Total','%','Documentos','Puntos sugeridos (0-35)']];
- TAB.forEach(c=>{const d=datosDe(c);const p=(c.estado&&c.estado.perfil)||{};filas.push([c.usuario,c.nombre,p.confirmado||'',p.nombre||'',p.numemp||'',p.puesto||'',p.division||'',p.localidad||'',p.correo||'',p.tel||'',c.grupo,c.accesos||0,fecha(c.actualizado),d?d.logradas:'',d?d.total:'',d?Math.round(100*d.logradas/d.total):'',d?d.docs.length:'',d?Math.round(25*d.logradas/d.total)+((d.tiempos||[]).some(t=>t.antes!=null&&t.despues!=null)?10:0):'']);});
+ const filas=[['Usuario','Nombre','Datos confirmados','Nombre (escrito por él)','Núm. empleado','Puesto','División','Localidad','Correo','Teléfono','Grupo','Accesos','Última actividad','Examen (0-100)','Intentos de examen','Diagnóstico (respuestas de 7)','Misiones logradas','Total','%','Documentos','Puntos sugeridos (0-35)']];
+ TAB.forEach(c=>{const d=datosDe(c);const p=(c.estado&&c.estado.perfil)||{};filas.push([c.usuario,c.nombre,p.confirmado||'',p.nombre||'',p.numemp||'',p.puesto||'',p.division||'',p.localidad||'',p.correo||'',p.tel||'',c.grupo,c.accesos||0,fecha(c.actualizado),exNota(c)??'',(c.estado&&c.estado.examen&&c.estado.examen.intentos)||'',dgN(c)||'',d?d.logradas:'',d?d.total:'',d?Math.round(100*d.logradas/d.total):'',d?d.docs.length:'',d?Math.round(25*d.logradas/d.total)+((d.tiempos||[]).some(t=>t.antes!=null&&t.despues!=null)?10:0):'']);});
  const csv='﻿'+filas.map(f=>f.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Tablero_SAP_basico.csv';document.body.appendChild(a);a.click();a.remove();msg('Tablero exportado a CSV');
 };
