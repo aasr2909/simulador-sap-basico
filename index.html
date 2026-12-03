@@ -415,7 +415,7 @@ function poner(v){for(const k in v){const e=document.getElementById(k);if(!e)con
 const CONSULTA=['MMBE','MB52','MB51','MB25','ME5A','ME2M','MB5T','IW29','MB5B','MD04','FBL3N'];
 let multi=null;
 const drawBase=window.draw;
-window.draw=function(){drawBase();multi=null;const t=sessions[cur].tx;const g=document.querySelector('#screen .grp');if(!t||!TX[t]||!g||!campos().length) return;
+window.draw=function(){drawBase();multi=null;const t=sessions[cur].tx;const g=document.querySelector('#screen .grp');if(!t||!TX[t]||TX[t].sinVar||!g||!campos().length) return;
  const vs=st().vars[t]||{};
  const pideMat=['MMBE','MB52','MB51','MB25','ME5A','ME2M'].includes(t);
  g.insertAdjacentHTML('beforeend',`<h3>Productividad</h3><div class="f"><label>Variante (Ir a → Variantes → Obtener · Shift+F5)</label><select id="vsel"><option value="">— elegir —</option>${Object.keys(vs).map(n=>`<option>${E(n)}</option>`).join('')}</select> <input id="vnom" placeholder="Nombre nuevo" size="12"> <label style="min-width:0"><input type="checkbox" id="vdef"> predeterminada</label> <button id="vsave">Grabar variante</button></div>
@@ -1632,7 +1632,7 @@ window.su01=async function(acc){
   su01lista();
  }catch(e){su01msg(esc(e.red?'Sin conexión con la base de datos: intente de nuevo':(/AUTORIZACION/.test(e.msg)?'No tiene autorización':/SESION/.test(e.msg)?'Su sesión venció: salga y vuelva a entrar':e.msg)),'err');}
 };
-TX.SU01={t:'Administrar usuarios',
+TX.SU01={t:'Administrar usuarios',sinVar:true,
  h:()=>{ if(!esInstr()) return sinPermiso('SU01'); if(!tok) return sinNube('SU01');
   setTimeout(su01lista,30);
   return `<div class="grp"><h3>Usuario</h3>${field('u_usr','Usuario (ej. FX12345)')}${field('u_nom','Nombre completo')}${sel('u_rol','Rol',[['Participante','Participante'],['Reserva','Reserva (escribe su nombre al entrar)'],['Instructora','Instructora']],'Participante')}<div class="f"><label for="u_cla">Clave inicial</label><input id="u_cla" autocomplete="off"> <button onclick="document.getElementById('u_cla').value=genClave()">Generar</button></div>${field('u_grp','Grupo','FERROMEX-2026-12-04')}
@@ -1706,7 +1706,7 @@ window.perfilGrabar=function(){
  msg(antes?'Datos actualizados':'Datos confirmados. Ya puede empezar: escriba /nMMBE o use el menú de la izquierda.');
  if(!antes)setTimeout(()=>go('/ns000'),600);
 };
-TX.ZMISDATOS={t:'Mis datos (participante)',
+TX.ZMISDATOS={t:'Mis datos (participante)',sinVar:true,
  h:()=>{const b=perfilBase(),ok=perfilOk();
   return `<div class="grp"><h3>${ok?'Mis datos · confirmados el '+esc(S.perfil.confirmado):'Antes de empezar: escriba o verifique sus datos'}</h3>
   <p style="margin:2px 0 8px;color:#44546c">Usuario <b>${esc((actual||{}).u||'')}</b>. Revise cada dato; corrija lo que no esté bien. Los campos con * son obligatorios. Se usan para su constancia y su evidencia.</p>
