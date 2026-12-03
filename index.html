@@ -1703,8 +1703,10 @@ window.perfilGrabar=function(){
  S.perfil=Object.assign(v,{confirmado:ahora(),usuario:(actual||{}).u||''});
  if(actual&&(actual.r==='Reserva'||!actual.n)){S.alumno=v.nombre;const a=$id('alumno');if(a)a.value=v.nombre;}
  save();
- msg(antes?'Datos actualizados':'Datos confirmados. Ya puede empezar: escriba /nMMBE o use el menú de la izquierda.');
- if(!antes)setTimeout(()=>go('/ns000'),600);
+ PERFIL_CAMPOS.forEach(([k])=>{const e=$id('pf_'+k);if(e)e.defaultValue=e.value;});   // ya grabado: no avisar «se descartó» al salir
+ const ok='Datos confirmados. Ya puede empezar: escriba /nMMBE o use el menú de la izquierda.';
+ if(antes)msg('Datos actualizados');
+ else{msg(ok);setTimeout(()=>{if(sessions[cur].tx==='ZMISDATOS'){go('/ns000');msg(ok);}},600);}
 };
 TX.ZMISDATOS={t:'Mis datos (participante)',sinVar:true,
  h:()=>{const b=perfilBase(),ok=perfilOk();
