@@ -1747,7 +1747,7 @@ TX.ZTABLERO={t:'Tablero del grupo en vivo',
 try{const freshBase=fresh;fresh=function(){const n=freshBase();try{if(S&&S.perfil)n.perfil=S.perfil;if(S&&S.alumno)n.alumno=S.alumno;if(S&&S.x&&S.x.accesos){n.x=n.x||{};n.x.accesos=S.x.accesos;}}catch(e){}return n;};}catch(e){}
 /* ======================================================= ZMISDATOS · cada participante escribe o verifica sus datos
    Obligatoria tras entrar (salvo la instructora): mientras no confirme, cualquier transacción lo regresa aquí. */
-const PERFIL_CAMPOS=[['nombre','Nombre completo',1],['numemp','Número de empleado',1],['puesto','Puesto',1],['division','División',1],['localidad','Localidad / centro de trabajo',1],['correo','Correo de trabajo',0],['tel','Teléfono o extensión',0]];
+const PERFIL_CAMPOS=[['nombre','Nombre completo',1],['numemp','Número de empleado',1],['puesto','Puesto',1],['division','División',1],['localidad','Localidad / centro de trabajo',1],['correo','Correo de trabajo (aquí le llegará su constancia)',1],['tel','Teléfono o extensión',0]];
 const perfilOk=()=>!!(S.perfil&&S.perfil.confirmado);
 function perfilBase(){
  const a=actual||{},p=S.perfil||{},num=/^FX(\d+)$/.exec(a.u||'');
